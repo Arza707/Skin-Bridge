@@ -1,0 +1,132 @@
+name: Build and publish to Modrinth
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modrinth-release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Read release and project versions
+        id: versions
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          minecraft_version="$(sed -n 's/^minecraft_version=//p' gradle.properties | head -n 1)"
+          fabric_loader_version="$(sed -n 's/^fabric_loader_version=//p' gradle.properties | head -n 1)"
+
+          if [[ -z "$version" || -z "$minecraft_version" || -z "$fabric_loader_version" ]]; then
+            echo "Could not determine release, Minecraft, or Fabric Loader version."
+            exit 1
+          fi
+
+          {
+            echo "version=$version"
+            echo "minecraft_version=$minecraft_version"
+            echo "fabric_loader_version=$fabric_loader_version"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "VERSION=$version"
+            echo "MINECRAFT_VERSION=$minecraft_version"
+            echo "FABRIC_LOADER_VERSION=$fabric_loader_version"
+          } >> "$GITHUB_ENV"
+
+      - name: Build and run tests
+        run: bash ./gradlew --no-daemon -Pmod_version="${VERSION}" build
+
+      - name: Publish version to Modrinth
+        env:
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        shell: bash
+        run: |
+          if [[ -z "$MODRINTH_PROJECT_ID" ]]; then
+            echo "Set the MODRINTH_PROJECT_ID repository variable."
+            exit 1
+          fi
+          if [[ -z "$MODRINTH_TOKEN" ]]; then
+            echo "Set the MODRINTH_TOKEN repository secret with version creation permission."
+            exit 1
+          fi
+
+          jar_file="$(find build/libs -maxdepth 1 -type f -name 'skinbridge-*.jar' ! -name '*-sources.jar' -print -quit)"
+          if [[ -z "$jar_file" ]]; then
+            echo "Could not find the built SkinBridge JAR."
+            exit 1
+          fi
+
+          version_type="release"
+          if [[ "$RELEASE_IS_PRERELEASE" == "true" ]]; then
+            version_type="beta"
+          fi
+
+          changelog="$RELEASE_BODY"
+          if [[ -z "$changelog" ]]; then
+            changelog="See the GitHub Release notes for ${VERSION}."
+          fi
+          changelog="${changelog}"$'\n\n'"Minecraft: ${MINECRAFT_VERSION}"$'\n'"Fabric Loader: >=${FABRIC_LOADER_VERSION}"
+
+          metadata="$(jq -n \
+            --arg project_id "$MODRINTH_PROJECT_ID" \
+            --arg name "SkinBridge ${VERSION} (Minecraft ${MINECRAFT_VERSION})" \
+            --arg version_number "$VERSION" \
+            --arg changelog "$changelog" \
+            --arg minecraft_version "$MINECRAFT_VERSION" \
+            --arg version_type "$version_type" \
+            '{
+              project_id: $project_id,
+              name: $name,
+              version_number: $version_number,
+              changelog: $changelog,
+              dependencies: [
+                {project_id: "P7dR8mSH", dependency_type: "required"},
+                {project_id: "mOgUt4GM", dependency_type: "optional"}
+              ],
+              game_versions: [$minecraft_version],
+              version_type: $version_type,
+              loaders: ["fabric"],
+              featured: false,
+              status: "listed",
+              file_parts: ["primary"],
+              primary_file: "primary",
+              environment: "client_and_server"
+            }')"
+
+          response="$(curl --fail-with-body --silent --show-error \
+            --request POST "https://api.modrinth.com/v2/version" \
+            --header "Authorization: ${MODRINTH_TOKEN}" \
+            --header "User-Agent: Arza707/Skin-Bridge-GitHubActions" \
+            --form-string "data=${metadata}" \
+            --form "primary=@${jar_file};type=application/java-archive")"
+
+          version_id="$(jq -r '.id // empty' <<< "$response")"
+          if [[ -z "$version_id" ]]; then
+            echo "Modrinth did not return a version ID."
+            exit 1
+          fi
+          echo "Published SkinBridge ${VERSION} to Modrinth (version ${version_id})."

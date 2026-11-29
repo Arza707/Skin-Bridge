@@ -113,6 +113,17 @@ For example: `/skinbridge admin skin Alex tlauncher Alex`. The target player can
 
 The wrapper uses Gradle 9.8.2; Fabric Loom 1.19.6 requires Gradle 9.8 or newer.
 
+## Modrinth releases
+
+The GitHub Actions workflow at `.github/workflows/publish.yml` builds and publishes the mod whenever a GitHub Release is published. It takes the mod version from the release tag (with an optional `v` prefix), reads Minecraft and minimum Fabric Loader versions from `gradle.properties`, runs the build and tests, and uses the GitHub Release description as the Modrinth changelog.
+
+Configure these values in the GitHub repository before publishing a release:
+
+- Repository variable `MODRINTH_PROJECT_ID`: the Modrinth project ID.
+- Repository secret `MODRINTH_TOKEN`: a Modrinth token with permission to create project versions.
+
+Create a GitHub Release with a tag such as `v1.0.1`. Stable releases are published as `release`; GitHub prereleases are published as `beta`.
+
 ## License
 
 MIT License
