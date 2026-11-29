@@ -6,6 +6,18 @@
 
 SkinBridge transfers selected player skins and capes through a Fabric server to participating clients. It targets Minecraft Java Edition 26.3.
 
+## The problem
+
+Different launchers can authenticate players and retrieve their skins from different services. As a result, players using SKlauncher, TLauncher, and official Minecraft may not see one another's custom skins when they play together.
+
+SkinBridge bridges these skin sources. Players choose or capture a skin from a supported provider, and SkinBridge shares that texture through the server with participating clients, allowing players on different launchers to see one another's skins. Capes can be shared as well.
+
+## SkinBridge's approach
+
+SkinBridge connects skin sources across launcher ecosystems. Players can choose a supported provider and account name, or capture the skin and cape exposed by their current launcher profile. SkinBridge then shares the selected textures through a Fabric server with participating clients, so players using different launchers can see one another's selected skins.
+
+SkinBridge must be installed on the server and on each client that should display bridged textures. It does not scrape private launcher files or replace the launcher's authentication system.
+
 ## Requirements
 
 - Java 25
