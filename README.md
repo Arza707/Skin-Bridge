@@ -1,4 +1,8 @@
-# SkinBridge
+<p align="center">
+  <img src="src/main/resources/assets/skinbridge/icon.png" alt="SkinBridge icon" width="128">
+</p>
+
+<h1 align="center">SkinBridge</h1>
 
 SkinBridge transfers selected player skins and capes through a Fabric server to participating clients. It targets Minecraft Java Edition 26.3.
 
