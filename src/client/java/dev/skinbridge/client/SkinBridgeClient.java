@@ -99,7 +99,8 @@ public final class SkinBridgeClient implements ClientModInitializer {
     }
 
     public static void openSettings(net.minecraft.client.gui.screens.Screen parent) {
-        Minecraft.getInstance().setScreenAndShow(new SkinBridgeSettingsScreen(parent));
+        Minecraft client = Minecraft.getInstance();
+        client.schedule(() -> client.setScreenAndShow(new SkinBridgeSettingsScreen(parent)));
     }
 
     public static void applyCapeReset() {
