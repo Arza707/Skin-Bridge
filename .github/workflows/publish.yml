@@ -1,14 +1,14 @@
-name: Build and publish to Modrinth
+name: Build and publish release assets
 
 on:
   release:
     types: [published]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: modrinth-release-${{ github.event.release.tag_name }}
+  group: release-${{ github.event.release.tag_name }}
   cancel-in-progress: false
 
 jobs:
@@ -57,7 +57,26 @@ jobs:
       - name: Build and run tests
         run: bash ./gradlew --no-daemon -Pmod_version="${VERSION}" build
 
+      - name: Name release JAR
+        shell: bash
+        run: |
+          source_jar="$(find build/libs -maxdepth 1 -type f -name 'skinbridge-*.jar' ! -name '*-sources.jar' -print -quit)"
+          if [[ -z "$source_jar" ]]; then
+            echo "Could not find the built SkinBridge JAR."
+            exit 1
+          fi
+
+          release_jar="build/libs/SkinBridge-fabric-${MINECRAFT_VERSION}-${VERSION}.jar"
+          cp "$source_jar" "$release_jar"
+          echo "RELEASE_JAR=$release_jar" >> "$GITHUB_ENV"
+
+      - name: Upload JAR to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" "${RELEASE_JAR}" --clobber
+
       - name: Publish version to Modrinth
+        if: ${{ vars.MODRINTH_PROJECT_ID != '' }}
         env:
           MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
@@ -71,12 +90,6 @@ jobs:
           fi
           if [[ -z "$MODRINTH_TOKEN" ]]; then
             echo "Set the MODRINTH_TOKEN repository secret with version creation permission."
-            exit 1
-          fi
-
-          jar_file="$(find build/libs -maxdepth 1 -type f -name 'skinbridge-*.jar' ! -name '*-sources.jar' -print -quit)"
-          if [[ -z "$jar_file" ]]; then
-            echo "Could not find the built SkinBridge JAR."
             exit 1
           fi
 
@@ -122,7 +135,7 @@ jobs:
             --header "Authorization: ${MODRINTH_TOKEN}" \
             --header "User-Agent: Arza707/Skin-Bridge-GitHubActions" \
             --form-string "data=${metadata}" \
-            --form "primary=@${jar_file};type=application/java-archive")"
+            --form "primary=@${RELEASE_JAR};type=application/java-archive")"
 
           version_id="$(jq -r '.id // empty' <<< "$response")"
           if [[ -z "$version_id" ]]; then
