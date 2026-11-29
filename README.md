@@ -24,6 +24,18 @@ On first use, SkinBridge defaults to **Current client** and automatically applie
 
 The settings screen is split into **Skin**, **Cape**, and **Presets** sections and adapts its panel and controls to the game window size. Each section's **Done** button appears directly after its controls. In the Skin section, **Reset to default** removes the bridged skin override, resets the source to Current client, clears the username, and enables auto-apply without changing the talkback preference or cape. The Cape section's **Reset** sets the source to Current client, clears the username, and enables cape use. The Skin section also includes a toggle for SkinBridge chat notifications. Settings, the last applied local skin, and up to 10 named skin/cape presets are stored locally in `config/skinbridge.json`. On join, the saved skin is restored when auto-apply is enabled. Add presets by name, click one in the list to select it, then use **Apply** or **Delete**; scroll the list when needed (a scrollbar appears when there are more presets than fit).
 
+## Supported skin providers
+
+SkinBridge supports selecting skins by account name from these providers:
+
+- **SKlauncher** — skins hosted by SKmedix.
+- **TLauncher** — TLauncher profile skins.
+- **Minecraft Original** — official Mojang/Minecraft profile skins.
+- **Ely.by** — Ely.by account skins.
+- **LittleSkin** — LittleSkin account skins.
+
+The **Current client** source can also capture the skin exposed by your active launcher profile.
+
 ## Commands
 
 Show the in-game command guide:
