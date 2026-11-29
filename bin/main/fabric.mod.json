@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "skinbridge",
+  "version": "${version}",
+  "name": "SkinBridge",
+  "description": "Shares player skins and capes with clients on SkinBridge-enabled Fabric servers.",
+  "icon": "assets/skinbridge/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.skinbridge.SkinBridge"
+    ],
+    "client": [
+      "dev.skinbridge.client.SkinBridgeClient"
+    ],
+    "modmenu": [
+      "dev.skinbridge.client.SkinBridgeModMenu"
+    ]
+  },
+  "mixins": [
+    "skinbridge.client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

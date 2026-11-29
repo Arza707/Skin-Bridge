@@ -1,0 +1,114 @@
+# SkinBridge
+
+SkinBridge transfers selected player skins and capes through a Fabric server to participating clients. It targets Minecraft Java Edition 26.3.
+
+## Requirements
+
+- Java 25
+- Fabric Loader 0.20.1 or newer
+- Fabric API 0.167.0+26.3 or newer
+- SkinBridge installed on the server and every client that should display bridged textures
+- Mod Menu is optional; without it, use `/skinbridge gui`
+
+Clients without SkinBridge cannot see bridged textures. The server keeps active skin/cape data in memory until it stops.
+
+## Settings and defaults
+
+Open SkinBridge from the mod list's **Settings** button when Mod Menu is installed, or run:
+
+```text
+/skinbridge gui
+```
+
+On first use, SkinBridge defaults to **Current client** and automatically applies the textures exposed by the launcher's authenticated profile. This can work with SKlauncher, TLauncher, Legacy Launcher, Salwyrr, Polly MC, ATLauncher, Crystal Launcher, Pojav, LittleSkin, and other launchers/services that provide a normal Authlib `textures` property. It does not scrape launcher files or websites. If the launcher does not expose a skin property, use a supported username provider or publish a public PNG manually.
+
+The settings screen is split into **Skin**, **Cape**, and **Presets** sections and adapts its panel and controls to the game window size. Each section's **Done** button appears directly after its controls. In the Skin section, **Reset to default** removes the bridged skin override, resets the source to Current client, clears the username, and enables auto-apply without changing the talkback preference or cape. The Cape section's **Reset** sets the source to Current client, clears the username, and enables cape use. The Skin section also includes a toggle for SkinBridge chat notifications. Settings, the last applied local skin, and up to 10 named skin/cape presets are stored locally in `config/skinbridge.json`. On join, the saved skin is restored when auto-apply is enabled. Add presets by name, click one in the list to select it, then use **Apply** or **Delete**; scroll the list when needed (a scrollbar appears when there are more presets than fit).
+
+## Commands
+
+Show the in-game command guide:
+
+```text
+/skinbridge help
+```
+
+The root `/skinbridge` command also opens this guide.
+
+Choose a skin source for your player. Omitting the username uses your current in-game name:
+
+```text
+/skinbridge source current
+/skinbridge source sklauncher [username]
+/skinbridge source tlauncher [username]
+/skinbridge source original [username]
+/skinbridge source elyby [username]
+/skinbridge source littleskin [username]
+```
+
+`current` captures the texture property from your local launcher profile. SKlauncher uses SKmedix's profile service; TLauncher uses its profile endpoint and username-based PNG fallback; `original` uses Mojang's profile services; Ely.by uses its documented skins API; LittleSkin uses its Yggdrasil profile and session APIs.
+
+If a lookup succeeds but the selected account has no skin, SkinBridge leaves the currently active skin unchanged.
+
+Choose or disable a cape independently:
+
+```text
+/skinbridge cape current
+/skinbridge cape original [username]
+/skinbridge cape tlauncher [username]
+/skinbridge cape elyby [username]
+/skinbridge cape littleskin [username]
+/skinbridge cape off
+/skinbridge cape reset
+```
+
+`cape off` hides the cape for SkinBridge clients. `cape reset` removes the override and uses the normal game-profile cape, if available.
+
+Refresh a provider lookup, bypassing SkinBridge's five-minute provider cache:
+
+```text
+/skinbridge refresh skin tlauncher [username]
+/skinbridge refresh cape original [username]
+/skinbridge refresh skin current
+```
+
+The server stores active textures in memory and sends them to joining SkinBridge clients; it does not re-download textures for every player join. Provider lookups are cached for five minutes, including not-found results.
+
+To clear both bridged overrides and return to the normal profile textures:
+
+```text
+/skinbridge reset
+```
+
+To publish a public skin image manually:
+
+```text
+/skinbridge publish wide https://example.com/skin.png
+/skinbridge publish slim https://example.com/skin.png
+```
+
+The URL must use HTTPS and return a valid 64x64 or 64x32 skin PNG.
+
+## Operator control
+
+Operators with game-master permission can select a skin source for an online player. The `/skinbridge admin` option is shown in client command suggestions and help only when the player has operator permission:
+
+```text
+/skinbridge admin skin <player> <provider> [accountName]
+```
+
+For example: `/skinbridge admin skin Alex tlauncher Alex`. The target player can later change or reset their own skin; operator selections are not locked.
+
+## Limits and notes
+
+- Skin and cape PNGs must be 64x64 or 64x32 and no larger than 128 KiB.
+- The server limits changes to one per five seconds for each player and texture type, and stores at most 256 skins and 256 cape overrides.
+- The server needs outbound HTTPS access to providers for username lookups.
+- SkinBridge does not change Minecraft's global mipmap setting; block and terrain mipmaps remain controlled by video settings.
+
+## Build
+
+```text
+.\gradlew.bat build
+```
+
+The wrapper uses Gradle 9.8.2; Fabric Loom 1.19.6 requires Gradle 9.8 or newer.
